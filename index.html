@@ -971,10 +971,26 @@
               useCORS: true,
               allowTaint: true,
               backgroundColor: "#ffffff",
-              ignoreElements: (el) => el.tagName === "IMG" && !el.complete
+              ignoreElements: (el) => el.tagName === "IMG" && !el.complete,
+              onclone: (clonedDoc) => {
+                // Ocultar barra de botones para que el PDF refleje solo las dos tarjetas
+                clonedDoc.querySelectorAll(".actions-bar").forEach((bar) => {
+                  bar.style.display = "none";
+                });
+                // Convertir textareas a divs clonados para preservar saltos de línea y rayado exacto
+                clonedDoc.querySelectorAll("textarea.doc-ruled-textarea").forEach((ta) => {
+                  const div = clonedDoc.createElement("div");
+                  div.className = ta.className;
+                  div.style.whiteSpace = "pre-wrap";
+                  div.style.wordBreak = "break-word";
+                  div.style.overflow = "hidden";
+                  div.textContent = ta.value || "";
+                  ta.parentNode.replaceChild(div, ta);
+                });
+              }
             });
             const imgData = canvas.toDataURL("image/png");
-            const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+            const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
             const pageW = doc.internal.pageSize.getWidth();
             const pageH = doc.internal.pageSize.getHeight();
             const margin = 8;
@@ -995,7 +1011,7 @@
           }
         }
 
-        const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
         const drawStopOctagon = (cx, cy, r) => {
           const pts = [];
           for (let i = 0; i < 8; i++) {
@@ -1025,10 +1041,10 @@
         // =====================================================================
         // HOJA IZQUIERDA: CICLO DE OBSERVACIÓN DE LA SEGURIDAD STOP
         // =====================================================================
-        const leftX = 12;
-        const sheetW = 132;
-        const sheetTop = 10;
-        const sheetH = 190;
+        const leftX = 8;
+        const sheetW = 94;
+        const sheetTop = 12;
+        const sheetH = 272;
 
         doc.setDrawColor(29, 29, 29);
         doc.setLineWidth(0.7);
@@ -1036,113 +1052,114 @@
 
         doc.setTextColor(29, 29, 29);
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(9.5);
-        doc.text("CICLO DE OBSERVACIÓN DE LA", leftX + sheetW / 2, sheetTop + 6.5, { align: "center" });
-        doc.text("SEGURIDAD STOP", leftX + sheetW / 2, sheetTop + 11.2, { align: "center" });
+        doc.setFontSize(8.2);
+        doc.text("CICLO DE OBSERVACIÓN DE LA", leftX + sheetW / 2, sheetTop + 6, { align: "center" });
+        doc.text("SEGURIDAD STOP", leftX + sheetW / 2, sheetTop + 10.5, { align: "center" });
 
-        drawStopOctagon(leftX + sheetW / 2, sheetTop + 19, 6.2);
+        drawStopOctagon(leftX + sheetW / 2, sheetTop + 18.5, 5.5);
 
         doc.setTextColor(180, 31, 37);
-        doc.setFontSize(7.5);
-        doc.text("BSD Ingeniería y Servicios", leftX + sheetW - 3, sheetTop + 18, { align: "right" });
+        doc.setFontSize(6.5);
+        doc.text("BSD Ingeniería y Servicios", leftX + sheetW - 2.5, sheetTop + 18, { align: "right" });
 
         doc.setTextColor(29, 29, 29);
-        doc.setFontSize(6.5);
+        doc.setFontSize(5.8);
         const unsafeCheck = payload.condicionGeneral === "Con Inseguros" ? "☑" : "☐";
         const safeAllCheck = payload.condicionGeneral === "Todo Seguro" ? "☑" : "☐";
-        doc.text(`${unsafeCheck} Marque Los Inseguros`, leftX + 3, sheetTop + 26.5);
-        doc.text(`Marque si todo está Seguros ${safeAllCheck}`, leftX + sheetW - 3, sheetTop + 26.5, { align: "right" });
+        doc.text(`${unsafeCheck} Marque Los Inseguros`, leftX + 2.5, sheetTop + 26);
+        doc.text(`Todo Seguro ${safeAllCheck}`, leftX + sheetW - 2.5, sheetTop + 26, { align: "right" });
 
         let y = sheetTop + 29;
-        const boxW = 11;
+        const boxW = 9.5;
         CATEGORIES.forEach((cat) => {
           const isSafeCat = payload.categoriasSeguras.includes(cat.title);
           const selectedItems = payload[cat.key] ? payload[cat.key].split(", ") : [];
 
           doc.setFillColor(180, 31, 37);
-          doc.rect(leftX, y, sheetW - boxW, 5.2, "F");
+          doc.rect(leftX, y, sheetW - boxW, 5.8, "F");
           doc.setDrawColor(29, 29, 29);
-          doc.rect(leftX + sheetW - boxW, y, boxW, 5.2);
+          doc.rect(leftX + sheetW - boxW, y, boxW, 5.8);
 
           doc.setTextColor(255, 255, 255);
           doc.setFont("helvetica", "bold");
-          doc.setFontSize(6.8);
-          doc.text(cat.title, leftX + 2.2, y + 3.6);
+          doc.setFontSize(5.9);
+          doc.text(cat.title, leftX + 1.8, y + 3.9);
 
           doc.setTextColor(21, 128, 61);
-          doc.text(isSafeCat ? "✓" : "", leftX + sheetW - boxW / 2, y + 3.6, { align: "center" });
-          y += 5.2;
+          doc.text(isSafeCat ? "✓" : "", leftX + sheetW - boxW / 2, y + 3.9, { align: "center" });
+          y += 5.8;
 
-          const bodyH = cat.items.length * 4.1;
+          const bodyH = cat.items.length * 5.9;
           doc.setFillColor(217, 217, 217);
           doc.rect(leftX, y, sheetW, bodyH, "F");
 
           doc.setFont("helvetica", "normal");
-          doc.setFontSize(6.2);
+          doc.setFontSize(5.5);
           doc.setTextColor(29, 29, 29);
           cat.items.forEach((item) => {
             const marked = selectedItems.includes(item) ? "☑" : "☐";
-            doc.text(`${marked}  ${item}`, leftX + 2.2, y + 3.0);
-            y += 4.1;
+            const wrapped = doc.splitTextToSize(`${marked}  ${item}`, sheetW - 4);
+            doc.text(wrapped[0], leftX + 1.8, y + 3.8);
+            y += 5.9;
           });
         });
 
         // =====================================================================
-        // HOJA DERECHA: REPORTE DE OBSERVACIÓN (LADO A LADO)
+        // HOJA DERECHA: REPORTE DE OBSERVACIÓN (LADO A LADO EN A4 VERTICAL)
         // =====================================================================
-        const rightX = 153;
+        const rightX = 108;
         doc.setDrawColor(29, 29, 29);
         doc.setLineWidth(0.7);
         doc.rect(rightX, sheetTop, sheetW, sheetH);
 
-        drawStopOctagon(rightX + 10, sheetTop + 8.5, 5.2);
+        drawStopOctagon(rightX + 8.5, sheetTop + 8.5, 4.8);
         doc.setTextColor(29, 29, 29);
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(9.5);
+        doc.setFontSize(8.2);
         doc.text("REPORTE DE OBSERVACIÓN", rightX + sheetW / 2 + 4, sheetTop + 10, { align: "center" });
         doc.setTextColor(180, 31, 37);
-        doc.setFontSize(7.5);
-        doc.text("BSD", rightX + sheetW - 4, sheetTop + 10, { align: "right" });
+        doc.setFontSize(6.8);
+        doc.text("BSD", rightX + sheetW - 3, sheetTop + 10, { align: "right" });
 
         doc.line(rightX, sheetTop + 16, rightX + sheetW, sheetTop + 16);
 
         // Bloque 1: Actos Seguros Observados
         doc.setTextColor(29, 29, 29);
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(7.2);
-        doc.text("• Actos Seguros Observados", rightX + 3, sheetTop + 21);
-        doc.text("• Acciones Llevadas a Cabo para Fomentar un Desempeño seguro", rightX + 3, sheetTop + 25.5);
+        doc.setFontSize(6.3);
+        doc.text("• Actos Seguros Observados", rightX + 2.5, sheetTop + 21);
+        doc.text("• Acciones Llevadas a Cabo para Fomentar un Desempeño seguro", rightX + 2.5, sheetTop + 25.5);
 
         doc.setFont("helvetica", "normal");
-        doc.setFontSize(7.5);
-        const safeLines = doc.splitTextToSize(payload.actosSeguros || "", sheetW - 6);
-        doc.text(safeLines, rightX + 3, sheetTop + 31.5);
+        doc.setFontSize(6.8);
+        const safeLines = doc.splitTextToSize(payload.actosSeguros || "", sheetW - 5);
+        doc.text(safeLines, rightX + 2.5, sheetTop + 32);
 
-        for (let lineY = sheetTop + 29; lineY < sheetTop + 98; lineY += 5.2) {
+        for (let lineY = sheetTop + 29; lineY < sheetTop + 142; lineY += 7.2) {
           doc.setDrawColor(60, 60, 60);
           doc.setLineWidth(0.25);
           doc.line(rightX, lineY, rightX + sheetW, lineY);
         }
 
         // Bloque 2: Actos Inseguros Observados
-        const midY = sheetTop + 98;
+        const midY = sheetTop + 142;
         doc.setDrawColor(29, 29, 29);
         doc.setLineWidth(0.5);
         doc.line(rightX, midY, rightX + sheetW, midY);
 
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(7.2);
-        doc.text("• Actos Inseguros Observados", rightX + 3, midY + 5);
-        doc.text("• Acciones correctivas inmediata", rightX + 3, midY + 9.2);
-        doc.text("• Acciones para prevenir la repetición", rightX + 3, midY + 13.4);
+        doc.setFontSize(6.3);
+        doc.text("• Actos Inseguros Observados", rightX + 2.5, midY + 5);
+        doc.text("• Acciones correctivas inmediata", rightX + 2.5, midY + 9.2);
+        doc.text("• Acciones para prevenir la repetición", rightX + 2.5, midY + 13.4);
 
         doc.setFont("helvetica", "normal");
-        doc.setFontSize(7.5);
-        const unsafeLines = doc.splitTextToSize(payload.actosInseguros || "", sheetW - 6);
-        doc.text(unsafeLines, rightX + 3, midY + 20.5);
+        doc.setFontSize(6.8);
+        const unsafeLines = doc.splitTextToSize(payload.actosInseguros || "", sheetW - 5);
+        doc.text(unsafeLines, rightX + 2.5, midY + 21);
 
-        const sigBoxY = sheetTop + sheetH - 22;
-        for (let lineY = midY + 17.5; lineY < sigBoxY; lineY += 5.2) {
+        const sigBoxY = sheetTop + sheetH - 28;
+        for (let lineY = midY + 18; lineY < sigBoxY; lineY += 7.2) {
           doc.setDrawColor(60, 60, 60);
           doc.setLineWidth(0.25);
           doc.line(rightX, lineY, rightX + sheetW, lineY);
@@ -1151,11 +1168,12 @@
         // Recuadro Firma del Observador y Fecha
         doc.setDrawColor(29, 29, 29);
         doc.setLineWidth(0.6);
-        doc.rect(rightX, sigBoxY, sheetW, 22);
+        doc.rect(rightX, sigBoxY, sheetW, 28);
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(7.2);
-        doc.text(`Firma del Observador: ${payload.observador}`, rightX + 3, sigBoxY + 8);
-        doc.text(`ID: ${payload.id}    Fecha: ${payload.fecha}`, rightX + 3, sigBoxY + 16.5);
+        doc.setFontSize(6.5);
+        doc.text(`Firma del Observador: ${payload.observador}`, rightX + 2.5, sigBoxY + 9.5);
+        doc.text(`ID: ${payload.id}`, rightX + 2.5, sigBoxY + 17.5);
+        doc.text(`Fecha: ${payload.fecha}`, rightX + 2.5, sigBoxY + 24);
 
         doc.save(`${payload.id}.pdf`);
         showMessage("success", `PDF ${payload.id}.pdf descargado.`);
