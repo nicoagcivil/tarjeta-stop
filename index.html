@@ -891,8 +891,9 @@
         return;
       }
 
-      if (!SCRIPT_URL || SCRIPT_URL.startsWith("PEGAR_AQUI")) {
-        showMessage("error", "Configurá primero la URL de tu Web App de Google Apps Script en SCRIPT_URL.");
+      const scriptUrl = (typeof SCRIPT_URL === "string" ? SCRIPT_URL.trim() : "");
+      if (!scriptUrl || scriptUrl.startsWith("PEGAR_AQUI") || !/^https:\/\/script\.google\.com\/macros\/s\//i.test(scriptUrl)) {
+        showMessage("error", "No se envió: configurá una URL válida de Google Apps Script (https://script.google.com/macros/s/...) en SCRIPT_URL.");
         return;
       }
 
@@ -901,13 +902,18 @@
 
       try {
         const payload = collectPayload();
-        const res = await fetch(SCRIPT_URL, {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+        await fetch(scriptUrl, {
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
+          signal: controller.signal
         });
-        void res;
+
+        clearTimeout(timeoutId);
 
         showMessage("success", `Tarjeta ${payload.id} enviada a Google Sheets correctamente.`);
         form.reset();
@@ -915,7 +921,10 @@
         currentCardId = generateCardId();
         cardIdBadge.textContent = `ID: ${currentCardId}`;
       } catch (err) {
-        showMessage("error", `Error al enviar: ${err.message}`);
+        const msg = err && err.name === "AbortError"
+          ? "Tiempo de espera agotado al conectar con Google Sheets."
+          : `Error al enviar: ${(err && err.message) || "fallo de red"}`;
+        showMessage("error", msg);
       } finally {
         submitBtn.disabled = false;
         submitText.textContent = "Enviar a Google Sheets";
