@@ -3,581 +3,775 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tarjeta STOP - BSD Ingeniería y Servicios</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Tarjeta STOP BSD — Ciclo de Observación de la Seguridad</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
-    body {
-      font-family: 'Inter', sans-serif;
+    :root {
+      --bsd-red: #b41f25;
+      --bsd-red-dark: #8f161b;
+      --bsd-red-soft: #fdf3f4;
+      --bsd-black: #1d1d1d;
+      --bsd-gray: #a8a3a1;
+      --bsd-item-gray: #d9d9d9;
+      --bsd-bg: #f5f4f4;
+      --bsd-card: #ffffff;
+      --bsd-green: #15803d;
+      --bsd-green-soft: #f0fdf4;
     }
-    /* Cuadraditos de color: inseguros en rojo, seguros en verde */
-    .stop-checkbox,
-    .category-safe-checkbox {
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Montserrat", system-ui, -apple-system, sans-serif;
+      background: var(--bsd-bg);
+      color: var(--bsd-black);
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 24px auto 56px;
+      padding: 0 16px;
+    }
+
+    .topbar {
+      background: var(--bsd-card);
+      border-top: 6px solid var(--bsd-red);
+      border-radius: 14px;
+      padding: 20px 24px;
+      box-shadow: 0 8px 24px rgba(29, 29, 29, 0.07);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stop-badge {
+      background: var(--bsd-red);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      letter-spacing: 0.06em;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    .brand-title h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--bsd-black);
+    }
+
+    .brand-title p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #555;
+      font-weight: 500;
+    }
+
+    .id-pill {
+      background: #f8f7f7;
+      border: 1px solid var(--bsd-gray);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--bsd-black);
+    }
+
+    .card {
+      background: var(--bsd-card);
+      border-radius: 14px;
+      padding: 22px 24px;
+      box-shadow: 0 8px 24px rgba(29, 29, 29, 0.06);
+      margin-bottom: 18px;
+      border: 1px solid #e7e5e4;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 680px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--bsd-black);
+    }
+
+    input[type="text"],
+    input[type="date"],
+    textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid var(--bsd-gray);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--bsd-black);
+      background: #fff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--bsd-red);
+      box-shadow: 0 0 0 3px rgba(180, 31, 37, 0.14);
+    }
+
+    .legend-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .legend-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .legend-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    .legend-box.unsafe {
+      background: var(--bsd-red-soft);
+      border: 1.5px solid var(--bsd-red);
+      color: var(--bsd-red);
+    }
+
+    .legend-box.safe {
+      background: var(--bsd-green-soft);
+      border: 1.5px solid var(--bsd-green);
+      color: var(--bsd-green);
+    }
+
+    .legend-sq {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      background: #fff;
+      flex-shrink: 0;
+    }
+
+    .legend-box.unsafe .legend-sq {
+      border: 2.5px solid var(--bsd-red);
+    }
+
+    .legend-box.safe .legend-sq {
+      border: 2.5px solid var(--bsd-green);
+    }
+
+    .notice-banner {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .notice-banner.error {
+      display: block;
+      background: #fef2f2;
+      border: 1.5px solid var(--bsd-red);
+      color: var(--bsd-red-dark);
+    }
+
+    .notice-banner.success {
+      display: block;
+      background: var(--bsd-green-soft);
+      border: 1.5px solid var(--bsd-green);
+      color: var(--bsd-green);
+    }
+
+    .categories-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 780px) {
+      .categories-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .cat-card {
+      border: 1.5px solid #d6d3d1;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cat-header {
+      background: var(--bsd-red);
+      color: #fff;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+
+    .safe-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      color: var(--bsd-green);
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .safe-toggle input {
+      accent-color: var(--bsd-green);
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .cat-body {
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .item-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 12.8px;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 7px;
+      transition: background 0.12s ease;
+    }
+
+    .item-row:hover {
+      background: #f8f7f7;
+    }
+
+    .item-row input[type="checkbox"] {
       appearance: none;
       -webkit-appearance: none;
-      background-color: #ffffff;
-      border-width: 3px;
-      border-style: solid;
-      display: inline-grid;
-      place-content: center;
+      width: 17px;
+      height: 17px;
+      border: 2.2px solid var(--bsd-red);
+      border-radius: 4px;
+      background: #fff;
+      margin-top: 1px;
       flex-shrink: 0;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
+      cursor: pointer;
+      position: relative;
     }
-    .stop-checkbox {
-      border-color: #dc2626;
+
+    .item-row input[type="checkbox"]:checked {
+      background: var(--bsd-red);
     }
-    .stop-checkbox:checked {
-      background-color: #dc2626;
-      border-color: #dc2626;
-    }
-    .stop-checkbox:checked::after {
+
+    .item-row input[type="checkbox"]:checked::after {
       content: "✓";
-      color: #ffffff;
-      font-size: 0.78rem;
-      font-weight: 900;
-      line-height: 1;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .safe-checkbox,
-    .category-safe-checkbox {
-      border-color: #16a34a;
+
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: flex-end;
+      margin-top: 8px;
     }
-    .safe-checkbox:checked,
-    .category-safe-checkbox:checked {
-      background-color: #16a34a;
-      border-color: #16a34a;
+
+    button {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13.5px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease;
     }
-    .safe-checkbox:checked::after,
-    .category-safe-checkbox:checked::after {
-      content: "✓";
-      color: #ffffff;
-      font-size: 0.78rem;
-      font-weight: 900;
-      line-height: 1;
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--bsd-black);
+      color: #fff;
+    }
+
+    .btn-primary {
+      background: var(--bsd-red);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--bsd-red-dark);
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen py-6 px-3 sm:px-6">
-  <div class="max-w-4xl mx-auto">
-    <!-- Encabezado principal -->
-    <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 mb-6">
-      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div class="flex items-center gap-4">
-          <!-- Señal STOP -->
-          <div class="w-16 h-16 shrink-0 flex items-center justify-center">
-            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm" aria-label="STOP">
-              <polygon
-                points="30,5 70,5 95,30 95,70 70,95 30,95 5,70 5,30"
-                fill="#dc2626"
-                stroke="#111827"
-                stroke-width="4"
-              />
-              <text x="50" y="54" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="900">STOP</text>
-              <text x="50" y="71" text-anchor="middle" fill="#ffffff" font-size="8.5" font-style="italic">...por seguridad</text>
-            </svg>
-          </div>
-          <div>
-            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
-              TARJETA STOP — REPORTE DE OBSERVACIÓN
-            </h1>
-            <p class="text-sm text-slate-600">
-              Ciclo de Observación de la Seguridad STOP • Carga directa a Google Sheets
-            </p>
-          </div>
-        </div>
-
-        <!-- Logo BSD (logobsd.png con fallback) -->
-        <div class="flex flex-col items-center sm:items-end shrink-0">
-          <img
-            src="logobsd.png"
-            alt="Logo BSD Ingeniería y Servicios"
-            class="h-14 w-auto object-contain rounded-lg"
-            onerror="this.classList.add('hidden'); document.getElementById('bsd-fallback').classList.remove('hidden');"
-          />
-          <div id="bsd-fallback" class="hidden flex items-center gap-2 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50">
-            <span class="inline-block w-3 h-6 bg-red-600 -skew-x-12 rounded-sm"></span>
-            <div class="leading-tight">
-              <div class="text-base font-black text-slate-900 tracking-tight">BSD</div>
-              <div class="text-[10px] text-slate-600 font-medium">Ingeniería y Servicios</div>
-            </div>
-          </div>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="stop-badge">STOP<br /><span style="font-size:9px;font-weight:600;">BSD</span></div>
+        <div class="brand-title">
+          <h1>Tarjeta STOP — Ciclo de Observación</h1>
+          <p>BSD Ingeniería y Servicios · Identidad Institucional</p>
         </div>
       </div>
+      <div class="id-pill" id="cardIdBadge">ID: Generando...</div>
     </header>
 
-    <!-- Banner de mensajes (reemplaza alert) -->
-    <div id="messageBox" class="hidden mb-6 rounded-2xl p-4 border text-sm font-medium" role="alert"></div>
+    <div id="statusBanner" class="notice-banner" role="alert"></div>
 
-    <!-- Formulario principal -->
-    <form id="stopForm" class="space-y-6">
-      <!-- Datos del observador -->
-      <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
-        <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>
-          Datos del Observador y Condición General
-        </h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <form id="stopForm" novalidate>
+      <section class="card">
+        <div class="grid-2">
           <div>
-            <label for="observador" class="block text-xs font-semibold text-slate-700 mb-1">
-              Nombre y Apellido *
-            </label>
-            <input
-              type="text"
-              id="observador"
-              name="observador"
-              required
-              placeholder="Ej. Juan Pérez"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
-            />
+            <label class="field-label" for="observador">Nombre y Apellido del Observador *</label>
+            <input type="text" id="observador" name="observador" placeholder="Ej. Juan Pérez" required />
           </div>
           <div>
-            <label for="fecha" class="block text-xs font-semibold text-slate-700 mb-1">
-              Fecha *
-            </label>
-            <input
-              type="date"
-              id="fecha"
-              name="fecha"
-              required
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
-            />
-          </div>
-        </div>
-
-        <!-- Casillas originales de la tarjeta STOP: Los Inseguros / Todo Seguros -->
-        <div class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3" aria-hidden="true">
-          <div class="flex items-center gap-3 p-3 rounded-xl border-2 border-red-300 bg-red-50 select-none">
-            <span class="inline-grid place-content-center w-5 h-5 rounded-sm border-[3px] border-red-600 bg-white shrink-0"></span>
-            <span class="text-sm font-bold text-red-800">Marque: Los Inseguros</span>
-          </div>
-          <div class="flex items-center gap-3 p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 select-none">
-            <span class="inline-grid place-content-center w-5 h-5 rounded-sm border-[3px] border-emerald-600 bg-white shrink-0"></span>
-            <span class="text-sm font-bold text-emerald-900">Marque si todo está Seguros</span>
+            <label class="field-label" for="fecha">Fecha *</label>
+            <input type="date" id="fecha" name="fecha" required />
           </div>
         </div>
       </section>
 
-      <!-- Ciclo de Observación (Checklist STOP) -->
-      <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="bg-slate-900 text-white px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-          <h2 class="text-sm sm:text-base font-bold tracking-wide uppercase">
-            Ciclo de Observación de la Seguridad STOP
-          </h2>
-        </div>
-
-        <div class="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
-          <!-- 1. Reacciones de las personas -->
-          <div class="rounded-xl border border-slate-200 overflow-hidden" data-category="reacciones">
-            <div class="bg-red-600 text-white px-4 py-2.5 font-bold text-sm flex items-center justify-between gap-2">
-              <span>Reacciones de las personas</span>
-              <label class="flex items-center gap-1.5 text-xs bg-white text-slate-900 px-2.5 py-1 rounded-md cursor-pointer font-bold shrink-0" title="Marcar si todo está seguro en esta categoría">
-                <input type="checkbox" class="category-safe-checkbox w-4 h-4 rounded" data-target="reacciones" />
-                <span>Seguro</span>
-              </label>
-            </div>
-            <div class="p-3.5 space-y-2.5 text-sm">
-              <label class="flex items-start gap-2.5 cursor-pointer">
-                <input type="checkbox" name="reacciones" value="Ajustan o agregan algo a su equipo de protección personal" class="stop-checkbox mt-1 w-4 h-4 rounded" />
-                <span>Ajustan o agregan algo a su equipo de protección personal</span>
-              </label>
-              <label class="flex items-start gap-2.5 cursor-pointer">
-                <input type="checkbox" name="reacciones" value="Cambian de posición súbitamente" class="stop-checkbox mt-1 w-4 h-4 rounded" />
-                <span>Cambian de posición súbitamente</span>
-              </label>
-              <label class="flex items-start gap-2.5 cursor-pointer">
-                <input type="checkbox" name="reacciones" value="Reacomodan su trabajo" class="stop-checkbox mt-1 w-4 h-4 rounded" />
-                <span>Reacomodan su trabajo</span>
-              </label>
-              <label class="flex items-start gap-2.5 cursor-pointer">
-                <input type="checkbox" name="reacciones" value="Dejan de trabajar o se alejan del lugar" class="stop-checkbox mt-1 w-4 h-4 rounded" />
-                <span>Dejan de trabajar o se alejan del lugar</span>
-              </label>
-              <label class="flex items-start gap-2.5 cursor-pointer">
-                <input type="checkbox" name="reacciones" value="Colocan tierras" class="stop-checkbox mt-1 w-4 h-4 rounded" />
-                <span>Colocan tierras</span>
-              </label>
-              <label class="flex items-start gap-2.5 cursor-pointer">
-                <input type="checkbox" name="reacciones" value="Colocan bloqueos" class="stop-checkbox mt-1 w-4 h-4 rounded" />
-                <span>Colocan bloqueos</span>
-              </label>
-            </div>
+      <section class="card">
+        <div class="legend-bar" aria-hidden="true">
+          <div class="legend-box unsafe">
+            <span class="legend-sq"></span>
+            <span>Marque: Los Inseguros</span>
           </div>
-
-          <!-- 2. Equipo de protección personal -->
-          <div class="rounded-xl border border-slate-200 overflow-hidden" data-category="epp">
-            <div class="bg-red-600 text-white px-4 py-2.5 font-bold text-sm flex items-center justify-between gap-2">
-              <span>Equipo de protección personal</span>
-              <label class="flex items-center gap-1.5 text-xs bg-white text-slate-900 px-2.5 py-1 rounded-md cursor-pointer font-bold shrink-0" title="Marcar si todo está seguro en esta categoría">
-                <input type="checkbox" class="category-safe-checkbox w-4 h-4 rounded" data-target="epp" />
-                <span>Seguro</span>
-              </label>
-            </div>
-            <div class="p-3.5 space-y-2.5 text-sm">
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="epp" value="Cabeza" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Cabeza</span>
-              </label>
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="epp" value="Ojos y cara" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Ojos y cara</span>
-              </label>
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="epp" value="Oídos" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Oídos</span>
-              </label>
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="epp" value="Aparato respiratorio" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Aparato respiratorio</span>
-              </label>
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="epp" value="Brazos y manos" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Brazos y manos</span>
-              </label>
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="epp" value="Tronco" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Tronco</span>
-              </label>
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="epp" value="Piernas y pies" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Piernas y pies</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- 3. Posiciones de las personas -->
-          <div class="rounded-xl border border-slate-200 overflow-hidden" data-category="posiciones">
-            <div class="bg-red-600 text-white px-4 py-2.5 font-bold text-sm flex items-center justify-between gap-2">
-              <span>Posiciones de las personas causas de lesiones</span>
-              <label class="flex items-center gap-1.5 text-xs bg-white text-slate-900 px-2.5 py-1 rounded-md cursor-pointer font-bold shrink-0" title="Marcar si todo está seguro en esta categoría">
-                <input type="checkbox" class="category-safe-checkbox w-4 h-4 rounded" data-target="posiciones" />
-                <span>Seguro</span>
-              </label>
-            </div>
-            <div class="p-3.5 space-y-2 text-sm">
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="posiciones" value="Golpear contra objetos" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Golpear contra objetos</span>
-              </label>
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="posiciones" value="Ser golpeado por objetos" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Ser golpeado por objetos</span>
-              </label>
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="posiciones" value="Quedar atrapado sobre, entre o dentro de" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Quedar atrapado sobre, entre o dentro de</span>
-              </label>
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="posiciones" value="Caídas" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Caídas</span>
-              </label>
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="posiciones" value="Contacto con temperaturas extremas" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Contacto con temperaturas extremas</span>
-              </label>
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="posiciones" value="Contacto con corriente eléctrica" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Contacto con corriente eléctrica</span>
-              </label>
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="posiciones" value="Inhalación de una sustancia peligrosa" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Inhalación de una sustancia peligrosa</span>
-              </label>
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="posiciones" value="Absorción de una sustancia peligrosa" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Absorción de una sustancia peligrosa</span>
-              </label>
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="posiciones" value="Ingestión de una sustancia peligrosa" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Ingestión de una sustancia peligrosa</span>
-              </label>
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="posiciones" value="Sobre – esfuerzo" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Sobre – esfuerzo</span>
-              </label>
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="posiciones" value="Movimientos repetitivos" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Movimientos repetitivos</span>
-              </label>
-              <label class="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" name="posiciones" value="Posiciones incomodas y posturas estáticas" class="stop-checkbox w-4 h-4 rounded" />
-                <span>Posiciones incomodas y posturas estáticas</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- 4. Herramientas y equipos + 5. Procedimientos orden y limpieza -->
-          <div class="space-y-5">
-            <div class="rounded-xl border border-slate-200 overflow-hidden" data-category="herramientas">
-              <div class="bg-red-600 text-white px-4 py-2.5 font-bold text-sm flex items-center justify-between gap-2">
-                <span>Herramientas y equipos</span>
-                <label class="flex items-center gap-1.5 text-xs bg-white text-slate-900 px-2.5 py-1 rounded-md cursor-pointer font-bold shrink-0" title="Marcar si todo está seguro en esta categoría">
-                  <input type="checkbox" class="category-safe-checkbox w-4 h-4 rounded" data-target="herramientas" />
-                  <span>Seguro</span>
-                </label>
-              </div>
-              <div class="p-3.5 space-y-2.5 text-sm">
-                <label class="flex items-center gap-2.5 cursor-pointer">
-                  <input type="checkbox" name="herramientas" value="Inadecuados para el trabajo" class="stop-checkbox w-4 h-4 rounded" />
-                  <span>Inadecuados para el trabajo</span>
-                </label>
-                <label class="flex items-center gap-2.5 cursor-pointer">
-                  <input type="checkbox" name="herramientas" value="Empleados en forma incorrecta" class="stop-checkbox w-4 h-4 rounded" />
-                  <span>Empleados en forma incorrecta</span>
-                </label>
-                <label class="flex items-center gap-2.5 cursor-pointer">
-                  <input type="checkbox" name="herramientas" value="En condiciones inseguras" class="stop-checkbox w-4 h-4 rounded" />
-                  <span>En condiciones inseguras</span>
-                </label>
-              </div>
-            </div>
-
-            <div class="rounded-xl border border-slate-200 overflow-hidden" data-category="procedimientos">
-              <div class="bg-red-600 text-white px-4 py-2.5 font-bold text-sm flex items-center justify-between gap-2">
-                <span>Procedimientos orden y limpieza</span>
-                <label class="flex items-center gap-1.5 text-xs bg-white text-slate-900 px-2.5 py-1 rounded-md cursor-pointer font-bold shrink-0" title="Marcar si todo está seguro en esta categoría">
-                  <input type="checkbox" class="category-safe-checkbox w-4 h-4 rounded" data-target="procedimientos" />
-                  <span>Seguro</span>
-                </label>
-              </div>
-              <div class="p-3.5 space-y-2.5 text-sm">
-                <label class="flex items-start gap-2.5 cursor-pointer">
-                  <input type="checkbox" name="procedimientos" value="Los procedimientos son inadecuados" class="stop-checkbox mt-1 w-4 h-4 rounded" />
-                  <span>Los procedimientos son inadecuados</span>
-                </label>
-                <label class="flex items-start gap-2.5 cursor-pointer">
-                  <input type="checkbox" name="procedimientos" value="Los procedimientos no son conocidos ni entendidos" class="stop-checkbox mt-1 w-4 h-4 rounded" />
-                  <span>Los procedimientos no son conocidos ni entendidos</span>
-                </label>
-                <label class="flex items-start gap-2.5 cursor-pointer">
-                  <input type="checkbox" name="procedimientos" value="Los procedimientos se conocen y se entienden, pero no se cumplen" class="stop-checkbox mt-1 w-4 h-4 rounded" />
-                  <span>Los procedimientos se conocen y se entienden, pero no se cumplen</span>
-                </label>
-                <label class="flex items-start gap-2.5 cursor-pointer">
-                  <input type="checkbox" name="procedimientos" value="Los estándares de orden y limpieza son inadecuados para el trabajo" class="stop-checkbox mt-1 w-4 h-4 rounded" />
-                  <span>Los estándares de orden y limpieza son inadecuados para el trabajo</span>
-                </label>
-                <label class="flex items-start gap-2.5 cursor-pointer">
-                  <input type="checkbox" name="procedimientos" value="Los estándares de orden y limpieza no son conocidos ni entendidos" class="stop-checkbox mt-1 w-4 h-4 rounded" />
-                  <span>Los estándares de orden y limpieza no son conocidos ni entendidos</span>
-                </label>
-                <label class="flex items-start gap-2.5 cursor-pointer">
-                  <input type="checkbox" name="procedimientos" value="Los estándares de orden y limpieza se conocen y se entienden, pero no se cumplen" class="stop-checkbox mt-1 w-4 h-4 rounded" />
-                  <span>Los estándares de orden y limpieza se conocen y se entienden, pero no se cumplen</span>
-                </label>
-              </div>
-            </div>
+          <div class="legend-box safe">
+            <span class="legend-sq"></span>
+            <span>Marque si todo está Seguros</span>
           </div>
         </div>
+
+        <div class="categories-grid" id="categoriesContainer"></div>
       </section>
 
-      <!-- Reporte de Observación (Actos Seguros e Inseguros) -->
-      <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
-          <h3 class="text-sm font-extrabold text-emerald-700 uppercase tracking-wide mb-2">
-            Actos Seguros Observados
-          </h3>
-          <p class="text-xs text-slate-500 mb-3">
-            Acciones llevadas a cabo para fomentar un desempeño seguro.
-          </p>
-          <textarea
-            id="actosSeguros"
-            name="actosSeguros"
-            rows="6"
-            placeholder="Describí los actos seguros observados y las acciones positivas..."
-            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          ></textarea>
+      <section class="card">
+        <div class="grid-2" style="grid-template-columns: 1fr 1fr;">
+          <div>
+            <label class="field-label" for="actosSeguros">Actos Seguros Observados / Acciones para Fomentar Desempeño Seguro</label>
+            <textarea id="actosSeguros" name="actosSeguros" rows="4" placeholder="Describa los comportamientos seguros observados..."></textarea>
+          </div>
+          <div>
+            <label class="field-label" for="actosInseguros">Actos Inseguros Observados / Acciones Correctivas y Preventivas</label>
+            <textarea id="actosInseguros" name="actosInseguros" rows="4" placeholder="Describa los actos inseguros y acciones tomadas..."></textarea>
+          </div>
         </div>
 
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
-          <h3 class="text-sm font-extrabold text-red-700 uppercase tracking-wide mb-2">
-            Actos Inseguros Observados
-          </h3>
-          <p class="text-xs text-slate-500 mb-3">
-            Acciones correctivas inmediatas y acciones para prevenir la repetición.
-          </p>
-          <textarea
-            id="actosInseguros"
-            name="actosInseguros"
-            rows="6"
-            placeholder="Describí los actos inseguros, correcciones inmediatas y prevención..."
-            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
-          ></textarea>
+        <div class="actions-bar">
+          <button type="button" class="btn-secondary" id="pdfBtn">Descargar PDF (Tarjeta STOP)</button>
+          <button type="submit" class="btn-primary" id="submitBtn">
+            <span id="submitText">Enviar a Google Sheets</span>
+          </button>
         </div>
       </section>
-
-      <!-- Botones de acción -->
-      <div class="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2">
-        <button
-          type="reset"
-          id="resetBtn"
-          class="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 bg-white text-slate-700 font-semibold text-sm hover:bg-slate-50 transition"
-        >
-          Limpiar formulario
-        </button>
-        <button
-          type="submit"
-          id="submitBtn"
-          class="w-full sm:w-auto px-7 py-3 rounded-xl bg-red-600 text-white font-bold text-sm shadow-sm hover:bg-red-700 disabled:opacity-60 transition flex items-center justify-center gap-2"
-        >
-          <span id="submitText">Enviar a Google Sheets</span>
-        </button>
-      </div>
     </form>
   </div>
 
   <script>
-    // Si querés dejar fija la URL de Google Apps Script, pegala aquí:
-    const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwJWGJ3_bpHn4G0A_4VD9BumzAeqev13H2fyHT9Biq3FnxHqg0V1vMXzf1hA7c7r843lg/exec";
-    const STORAGE_KEY = "bsd_stop_script_url";
+    const SCRIPT_URL = "PEGAR_AQUI_TU_URL_DE_APPS_SCRIPT";
+
+    const CATEGORIES = [
+      {
+        key: "reacciones",
+        title: "Reacciones de las personas",
+        items: [
+          "Ajustan o agregan algo a su equipo de protección personal",
+          "Cambian de posición súbitamente",
+          "Reacomodan su trabajo",
+          "Dejan de trabajar o se alejan del lugar",
+          "Colocan tierras",
+          "Colocan bloqueos"
+        ]
+      },
+      {
+        key: "epp",
+        title: "Equipo de protección personal",
+        items: [
+          "Cabeza",
+          "Ojos y cara",
+          "Oídos",
+          "Aparato respiratorio",
+          "Brazos y manos",
+          "Tronco",
+          "Piernas y pies"
+        ]
+      },
+      {
+        key: "posiciones",
+        title: "Posiciones de las personas causas de lesiones",
+        items: [
+          "Golpear contra objetos",
+          "Ser golpeado por objetos",
+          "Quedar atrapado sobre, entre o dentro de",
+          "Caídas",
+          "Contacto con temperaturas extremas",
+          "Contacto con corriente eléctrica",
+          "Inhalación de una sustancia peligrosa",
+          "Absorción de una sustancia peligrosa",
+          "Ingestión de una sustancia peligrosa",
+          "Sobre – esfuerzo",
+          "Movimientos repetitivos",
+          "Posiciones incomodas y posturas estáticas"
+        ]
+      },
+      {
+        key: "herramientas",
+        title: "Herramientas y equipos",
+        items: [
+          "Inadecuados para el trabajo",
+          "Empleados en forma incorrecta",
+          "En condiciones inseguras"
+        ]
+      },
+      {
+        key: "procedimientos",
+        title: "Procedimientos orden y limpieza",
+        items: [
+          "Los procedimientos son inadecuados",
+          "Los procedimientos no son conocidos ni entendidos",
+          "Los procedimientos se conocen y se entienden, pero no se cumplen",
+          "Los estándares de orden y limpieza son inadecuados para el trabajo",
+          "Los estándares de orden y limpieza no son conocidos ni entendidos",
+          "Los estándares de orden y limpieza se conocen y se entienden, pero no se cumplen"
+        ]
+      }
+    ];
 
     const form = document.getElementById("stopForm");
-    const messageBox = document.getElementById("messageBox");
-    const submitBtn = document.getElementById("submitBtn");
-    const submitText = document.getElementById("submitText");
     const observadorInput = document.getElementById("observador");
     const fechaInput = document.getElementById("fecha");
+    const categoriesContainer = document.getElementById("categoriesContainer");
+    const banner = document.getElementById("statusBanner");
+    const cardIdBadge = document.getElementById("cardIdBadge");
+    const pdfBtn = document.getElementById("pdfBtn");
+    const submitBtn = document.getElementById("submitBtn");
+    const submitText = document.getElementById("submitText");
+
+    function generateCardId() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      const rand = Math.floor(100 + Math.random() * 900);
+      return `STOP-${String(now.getFullYear()).slice(-2)}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}-${rand}`;
+    }
+
+    let currentCardId = generateCardId();
+    cardIdBadge.textContent = `ID: ${currentCardId}`;
 
     function showMessage(type, text) {
-      messageBox.classList.remove("hidden", "bg-emerald-50", "border-emerald-300", "text-emerald-800", "bg-red-50", "border-red-300", "text-red-800");
-      if (type === "success") {
-        messageBox.classList.add("bg-emerald-50", "border-emerald-300", "text-emerald-800");
-      } else {
-        messageBox.classList.add("bg-red-50", "border-red-300", "text-red-800");
-      }
-      messageBox.textContent = text;
-      messageBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      banner.className = `notice-banner ${type}`;
+      banner.textContent = text;
     }
 
-    function getCheckedValues(name) {
-      return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map((el) => el.value);
+    function hideMessage() {
+      banner.className = "notice-banner";
+      banner.textContent = "";
     }
 
-    const safeCheckboxes = Array.from(document.querySelectorAll(".category-safe-checkbox"));
-
-    // Valida que Observador y Fecha estén completos antes de marcar casillas
     function hasRequiredHeaderFields() {
-      const missingField = [observadorInput, fechaInput].find(
-        (input) => !input.value.trim()
-      );
-      if (missingField) {
-        missingField.focus();
-        showMessage("error", "Completá Nombre del Observador y Fecha antes de marcar las casillas.");
+      const nombre = observadorInput.value.trim();
+      const fecha = fechaInput.value.trim();
+      if (!nombre || !fecha) {
+        showMessage("error", "Complete Nombre y Apellido y Fecha antes de marcar casillas o enviar.");
+        if (!nombre) observadorInput.focus();
+        else fechaInput.focus();
         return false;
       }
       return true;
     }
 
-    // Sincronización entre casillas de categoría ("Seguro") e ítems individuales (inseguros)
-    safeCheckboxes.forEach((safeCb) => {
-      const category = safeCb.dataset.target;
-      const itemCbs = Array.from(document.querySelectorAll(`input[name="${category}"]`));
+    function renderCategories() {
+      categoriesContainer.innerHTML = "";
+      CATEGORIES.forEach((cat) => {
+        const card = document.createElement("div");
+        card.className = "cat-card";
 
-      safeCb.addEventListener("click", (e) => {
-        if (!hasRequiredHeaderFields()) {
-          e.preventDefault();
-        }
+        const header = document.createElement("div");
+        header.className = "cat-header";
+
+        const title = document.createElement("span");
+        title.textContent = cat.title;
+
+        const safeLabel = document.createElement("label");
+        safeLabel.className = "safe-toggle";
+        const safeCheckbox = document.createElement("input");
+        safeCheckbox.type = "checkbox";
+        safeCheckbox.dataset.safeCategory = cat.title;
+        safeLabel.appendChild(safeCheckbox);
+        safeLabel.appendChild(document.createTextNode("Seguro"));
+
+        header.appendChild(title);
+        header.appendChild(safeLabel);
+
+        const body = document.createElement("div");
+        body.className = "cat-body";
+
+        cat.items.forEach((itemText) => {
+          const row = document.createElement("label");
+          row.className = "item-row";
+
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.dataset.categoryKey = cat.key;
+          cb.dataset.itemText = itemText;
+
+          const span = document.createElement("span");
+          span.textContent = itemText;
+
+          row.appendChild(cb);
+          row.appendChild(span);
+          body.appendChild(row);
+        });
+
+        card.appendChild(header);
+        card.appendChild(body);
+        categoriesContainer.appendChild(card);
       });
 
-      safeCb.addEventListener("change", () => {
-        if (safeCb.checked) {
-          itemCbs.forEach((cb) => { cb.checked = false; });
-        }
-      });
-
-      itemCbs.forEach((cb) => {
-        cb.addEventListener("click", (e) => {
+      // Bloquear marcado si faltan Nombre y Fecha
+      categoriesContainer.addEventListener("click", (e) => {
+        const target = e.target;
+        if (target && target.matches('input[type="checkbox"]')) {
           if (!hasRequiredHeaderFields()) {
             e.preventDefault();
+          } else {
+            hideMessage();
           }
-        });
-
-        cb.addEventListener("change", () => {
-          if (cb.checked) {
-            safeCb.checked = false;
-          }
-        });
+        }
       });
-    });
+    }
 
-    // Inicialización de fecha
-    fechaInput.valueAsDate = new Date();
+    function collectPayload() {
+      const categoriasSeguras = [];
+      document.querySelectorAll('input[data-safe-category]:checked').forEach((cb) => {
+        categoriasSeguras.push(cb.dataset.safeCategory);
+      });
+
+      const byKey = {};
+      CATEGORIES.forEach((c) => { byKey[c.key] = []; });
+      document.querySelectorAll('input[data-category-key]:checked').forEach((cb) => {
+        byKey[cb.dataset.categoryKey].push(cb.dataset.itemText);
+      });
+
+      const totalUnsafe = Object.values(byKey).reduce((acc, arr) => acc + arr.length, 0);
+      const condicionGeneral = totalUnsafe > 0 ? "Con Inseguros" : "Todo Seguro";
+
+      return {
+        id: currentCardId,
+        fecha: fechaInput.value,
+        observador: observadorInput.value.trim(),
+        condicionGeneral,
+        categoriasSeguras: categoriasSeguras.join(", "),
+        reacciones: byKey.reacciones.join(", "),
+        epp: byKey.epp.join(", "),
+        posiciones: byKey.posiciones.join(", "),
+        herramientas: byKey.herramientas.join(", "),
+        procedimientos: byKey.procedimientos.join(", "),
+        actosSeguros: document.getElementById("actosSeguros").value.trim(),
+        actosInseguros: document.getElementById("actosInseguros").value.trim()
+      };
+    }
+
+    pdfBtn.addEventListener("click", () => {
+      if (!hasRequiredHeaderFields()) return;
+      const originalLabel = pdfBtn.textContent;
+      pdfBtn.disabled = true;
+      pdfBtn.textContent = "Generando PDF...";
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+        const payload = collectPayload();
+
+        // Página 1: Reporte de Observación
+        doc.setDrawColor(29, 29, 29);
+        doc.setLineWidth(0.6);
+        doc.rect(12, 12, 186, 272);
+
+        doc.setFillColor(180, 31, 37);
+        doc.rect(12, 12, 34, 18, "F");
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(12);
+        doc.text("STOP", 29, 22, { align: "center" });
+
+        doc.setTextColor(29, 29, 29);
+        doc.setFontSize(13);
+        doc.text("REPORTE DE OBSERVACIÓN", 105, 23, { align: "center" });
+
+        doc.setTextColor(180, 31, 37);
+        doc.setFontSize(10);
+        doc.text("BSD Ingeniería y Servicios", 194, 23, { align: "right" });
+
+        doc.setTextColor(29, 29, 29);
+        doc.setFontSize(9.5);
+        doc.text(`ID: ${payload.id}   |   Observador: ${payload.observador}   |   Fecha: ${payload.fecha}`, 16, 37);
+
+        doc.setFont("helvetica", "bold");
+        doc.text("• Actos Seguros Observados / Acciones para Fomentar Desempeño Seguro", 16, 47);
+        doc.setFont("helvetica", "normal");
+        const safeLines = doc.splitTextToSize(payload.actosSeguros || "Sin observaciones registradas.", 178);
+        doc.text(safeLines, 16, 54);
+
+        doc.setFont("helvetica", "bold");
+        doc.text("• Actos Inseguros Observados / Acciones Correctivas y Preventivas", 16, 150);
+        doc.setFont("helvetica", "normal");
+        const unsafeLines = doc.splitTextToSize(payload.actosInseguros || "Sin observaciones registradas.", 178);
+        doc.text(unsafeLines, 16, 157);
+
+        // Página 2: Ciclo de Observación STOP
+        doc.addPage();
+        doc.rect(12, 12, 186, 272);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(13);
+        doc.text("CICLO DE OBSERVACIÓN DE LA SEGURIDAD STOP", 105, 23, { align: "center" });
+        doc.setFontSize(9.5);
+        doc.text(`ID: ${payload.id}  |  Resultado: ${payload.condicionGeneral}`, 16, 32);
+
+        let y = 40;
+        CATEGORIES.forEach((cat) => {
+          if (y > 255) {
+            doc.addPage();
+            y = 22;
+          }
+          doc.setFillColor(180, 31, 37);
+          doc.rect(16, y - 5, 178, 7, "F");
+          doc.setTextColor(255, 255, 255);
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(9);
+          const isSafeCat = payload.categoriasSeguras.includes(cat.title);
+          doc.text(`${cat.title}   [${isSafeCat ? "X" : " "} Seguro]`, 19, y);
+          y += 6;
+
+          const selectedItems = payload[cat.key] ? payload[cat.key].split(", ") : [];
+          doc.setTextColor(29, 29, 29);
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(8.2);
+          cat.items.forEach((item) => {
+            if (y > 274) {
+              doc.addPage();
+              y = 22;
+            }
+            const marked = selectedItems.includes(item) ? "☑" : "☐";
+            doc.text(`${marked} ${item}`, 20, y);
+            y += 4.8;
+          });
+          y += 3;
+        });
+
+        doc.save(`${payload.id}.pdf`);
+      } catch (err) {
+        showMessage("error", `No se pudo generar el PDF: ${err.message}`);
+      } finally {
+        pdfBtn.disabled = false;
+        pdfBtn.textContent = originalLabel;
+      }
+    });
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      hideMessage();
 
       if (!hasRequiredHeaderFields()) {
         return;
       }
 
-      const scriptUrl = (localStorage.getItem(STORAGE_KEY) || DEFAULT_SCRIPT_URL || "").trim();
-      if (!scriptUrl) {
-        showMessage("error", "No se encontró la URL de Google Apps Script.");
+      if (!SCRIPT_URL || SCRIPT_URL.startsWith("PEGAR_AQUI")) {
+        showMessage("error", "Configurá primero la URL de tu Web App de Google Apps Script en SCRIPT_URL.");
         return;
       }
-
-      const categoriasSeguras = safeCheckboxes
-        .filter((cb) => cb.checked)
-        .map((cb) => cb.dataset.target);
-
-      const reaccionesVals = getCheckedValues("reacciones");
-      const eppVals = getCheckedValues("epp");
-      const posicionesVals = getCheckedValues("posiciones");
-      const herramientasVals = getCheckedValues("herramientas");
-      const procedimientosVals = getCheckedValues("procedimientos");
-
-      const hayInseguros =
-        reaccionesVals.length > 0 ||
-        eppVals.length > 0 ||
-        posicionesVals.length > 0 ||
-        herramientasVals.length > 0 ||
-        procedimientosVals.length > 0;
-
-      const todasSeguras = categoriasSeguras.length === safeCheckboxes.length && !hayInseguros;
-      const condicionGeneral = hayInseguros
-        ? "Con Inseguros"
-        : todasSeguras
-          ? "Todo Seguro"
-          : "Parcial / Sin marcar";
-
-      const payload = {
-        fecha: fechaInput.value,
-        observador: observadorInput.value.trim(),
-        condicionGeneral,
-        marqueInseguros: hayInseguros,
-        marqueTodoSeguros: todasSeguras,
-        categoriasSeguras: categoriasSeguras.join(" | "),
-        reacciones: reaccionesVals.join(" | "),
-        epp: eppVals.join(" | "),
-        posiciones: posicionesVals.join(" | "),
-        herramientas: herramientasVals.join(" | "),
-        procedimientos: procedimientosVals.join(" | "),
-        actosSeguros: document.getElementById("actosSeguros").value.trim(),
-        actosInseguros: document.getElementById("actosInseguros").value.trim()
-      };
 
       submitBtn.disabled = true;
       submitText.textContent = "Enviando...";
 
       try {
-        // Usamos text/plain para evitar preflight CORS con Google Apps Script
-        await fetch(scriptUrl, {
+        const payload = collectPayload();
+        const res = await fetch(SCRIPT_URL, {
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(payload)
         });
+        void res;
 
-        showMessage("success", "Tarjeta STOP enviada correctamente. Revisá tu Google Sheet para confirmar el registro.");
+        showMessage("success", `Tarjeta ${payload.id} enviada a Google Sheets correctamente.`);
         form.reset();
-        fechaInput.valueAsDate = new Date();
+        currentCardId = generateCardId();
+        cardIdBadge.textContent = `ID: ${currentCardId}`;
       } catch (err) {
-        showMessage("error", "No se pudo enviar el formulario: " + (err && err.message ? err.message : "Error de red"));
+        showMessage("error", `Error al enviar: ${err.message}`);
       } finally {
         submitBtn.disabled = false;
         submitText.textContent = "Enviar a Google Sheets";
       }
     });
+
+    renderCategories();
   </script>
 </body>
 </html>
