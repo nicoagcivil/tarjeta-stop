@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     :root {
@@ -281,6 +282,79 @@
       font-size: 12px;
     }
 
+    /* Ajustes de estética fiel a la referencia lado a lado */
+    .doc-layout {
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .doc-sheet {
+      display: flex;
+      flex-direction: column;
+      border-width: 2px;
+      padding: 12px;
+    }
+
+    .doc-sheet-header {
+      grid-template-columns: 54px 1fr 68px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+    }
+
+    .doc-sheet-title {
+      font-size: 12px;
+      letter-spacing: 0.2px;
+    }
+
+    .cat-header {
+      padding: 7px 0 7px 10px;
+      gap: 0;
+    }
+
+    .cat-header .safe-toggle {
+      border-radius: 0;
+      border-left: 2px solid var(--bsd-black);
+      padding: 0 12px;
+      align-self: stretch;
+      background: #ffffff;
+      color: var(--bsd-black);
+    }
+
+    .doc-ruled-block {
+      margin-bottom: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border-bottom: none;
+    }
+
+    .doc-ruled-block:last-of-type {
+      border-bottom: 1.8px solid var(--bsd-black);
+    }
+
+    .doc-ruled-textarea {
+      flex: 1;
+      min-height: 175px;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 24px,
+        #1d1d1d 24px,
+        #1d1d1d 25.5px
+      );
+      line-height: 25.5px !important;
+      padding: 0 10px 6px !important;
+    }
+
+    .doc-signature-box {
+      border-top: none;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 10px 12px;
+    }
+
     .notice-banner {
       display: none;
       padding: 12px 16px;
@@ -404,6 +478,16 @@
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+
+    .item-row.is-disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .safe-toggle.is-disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
 
     .actions-bar {
@@ -664,6 +748,18 @@
     let currentCardId = generateCardId();
     cardIdBadge.textContent = `ID: ${currentCardId}`;
 
+    function getTodayISO() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    }
+
+    function setDefaultDate() {
+      if (!fechaInput.value) {
+        fechaInput.value = getTodayISO();
+      }
+    }
+
     function syncSignaturePreview() {
       const sigObs = document.getElementById("sigObservador");
       const sigFec = document.getElementById("sigFecha");
@@ -712,6 +808,7 @@
         const safeCheckbox = document.createElement("input");
         safeCheckbox.type = "checkbox";
         safeCheckbox.dataset.safeCategory = cat.title;
+        safeCheckbox.dataset.categoryKey = cat.key;
         safeLabel.appendChild(safeCheckbox);
         safeLabel.appendChild(document.createTextNode("Seguro"));
 
@@ -754,6 +851,59 @@
           }
         }
       });
+
+      // Regla de exclusión mutua por categoría: Seguro <-> Inseguros
+      categoriesContainer.addEventListener("change", (e) => {
+        const target = e.target;
+        if (!target || !target.matches('input[type="checkbox"]')) return;
+
+        const catKey = target.dataset.categoryKey;
+        const card = target.closest(".cat-card");
+        if (!catKey || !card) return;
+
+        const safeCb = card.querySelector('input[data-safe-category]');
+        const safeLabel = card.querySelector(".safe-toggle");
+        const itemCbs = Array.from(card.querySelectorAll('input[data-category-key="' + catKey + '"]:not([data-safe-category])'));
+
+        if (target.hasAttribute("data-safe-category")) {
+          if (target.checked) {
+            itemCbs.forEach((cb) => {
+              cb.checked = false;
+              cb.disabled = true;
+              cb.closest(".item-row")?.classList.add("is-disabled");
+            });
+          } else {
+            itemCbs.forEach((cb) => {
+              cb.disabled = false;
+              cb.closest(".item-row")?.classList.remove("is-disabled");
+            });
+          }
+        } else {
+          const anyUnsafeChecked = itemCbs.some((cb) => cb.checked);
+          if (anyUnsafeChecked && safeCb) {
+            safeCb.checked = false;
+            safeCb.disabled = true;
+            safeLabel?.classList.add("is-disabled");
+          } else if (safeCb) {
+            safeCb.disabled = false;
+            safeLabel?.classList.remove("is-disabled");
+          }
+        }
+      });
+    }
+
+    function resetCategoryLocks() {
+      categoriesContainer.querySelectorAll(".cat-card").forEach((card) => {
+        const safeCb = card.querySelector('input[data-safe-category]');
+        const safeLabel = card.querySelector(".safe-toggle");
+        if (safeCb) safeCb.disabled = false;
+        safeLabel?.classList.remove("is-disabled");
+
+        card.querySelectorAll('input[data-category-key]:not([data-safe-category])').forEach((cb) => {
+          cb.disabled = false;
+          cb.closest(".item-row")?.classList.remove("is-disabled");
+        });
+      });
     }
 
     function collectPayload() {
@@ -762,121 +912,255 @@
         categoriasSeguras.push(cb.dataset.safeCategory);
       });
 
-      const byKey = {};
-      CATEGORIES.forEach((c) => { byKey[c.key] = []; });
-      document.querySelectorAll('input[data-category-key]:checked').forEach((cb) => {
-        byKey[cb.dataset.categoryKey].push(cb.dataset.itemText);
+      const byCat = {
+        reacciones: [],
+        epp: [],
+        posiciones: [],
+        herramientas: [],
+        procedimientos: []
+      };
+
+      document.querySelectorAll('input[data-category-key]:not([data-safe-category]):checked').forEach((cb) => {
+        const key = cb.dataset.categoryKey;
+        if (byCat[key]) {
+          byCat[key].push(cb.dataset.itemText);
+        }
       });
 
-      const totalUnsafe = Object.values(byKey).reduce((acc, arr) => acc + arr.length, 0);
-      const condicionGeneral = totalUnsafe > 0 ? "Con Inseguros" : "Todo Seguro";
+      const hasUnsafeItems = Object.values(byCat).some((arr) => arr.length > 0);
+      const condicionGeneral = hasUnsafeItems
+        ? "Con Inseguros"
+        : (categoriasSeguras.length === CATEGORIES.length ? "Todo Seguro" : "Sin marcar");
 
       return {
         id: currentCardId,
-        fecha: fechaInput.value,
+        fecha: fechaInput.value.trim(),
         observador: observadorInput.value.trim(),
         condicionGeneral,
         categoriasSeguras: categoriasSeguras.join(", "),
-        reacciones: byKey.reacciones.join(", "),
-        epp: byKey.epp.join(", "),
-        posiciones: byKey.posiciones.join(", "),
-        herramientas: byKey.herramientas.join(", "),
-        procedimientos: byKey.procedimientos.join(", "),
+        reacciones: byCat.reacciones.join(", "),
+        epp: byCat.epp.join(", "),
+        posiciones: byCat.posiciones.join(", "),
+        herramientas: byCat.herramientas.join(", "),
+        procedimientos: byCat.procedimientos.join(", "),
         actosSeguros: document.getElementById("actosSeguros").value.trim(),
         actosInseguros: document.getElementById("actosInseguros").value.trim()
       };
     }
 
-    pdfBtn.addEventListener("click", () => {
+    pdfBtn.addEventListener("click", async () => {
       if (!hasRequiredHeaderFields()) return;
       const originalLabel = pdfBtn.textContent;
       pdfBtn.disabled = true;
       pdfBtn.textContent = "Generando PDF...";
 
       try {
-        const { jsPDF } = window.jspdf;
-        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+        const jspdfLib = window.jspdf || window.jsPDF;
+        const jsPDF = jspdfLib && (jspdfLib.jsPDF || jspdfLib);
+        if (!jsPDF) {
+          throw new Error("No se cargó la librería jsPDF.");
+        }
+
         const payload = collectPayload();
+        const layoutEl = document.querySelector(".doc-layout");
 
-        // Página 1: Reporte de Observación
-        doc.setDrawColor(29, 29, 29);
-        doc.setLineWidth(0.6);
-        doc.rect(12, 12, 186, 272);
+        if (typeof html2canvas === "function" && layoutEl && window.location.protocol !== "file:") {
+          try {
+            const canvas = await html2canvas(layoutEl, {
+              scale: 1.5,
+              useCORS: true,
+              allowTaint: true,
+              backgroundColor: "#ffffff",
+              ignoreElements: (el) => el.tagName === "IMG" && !el.complete
+            });
+            const imgData = canvas.toDataURL("image/png");
+            const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+            const pageW = doc.internal.pageSize.getWidth();
+            const pageH = doc.internal.pageSize.getHeight();
+            const margin = 8;
+            const maxW = pageW - margin * 2;
+            const maxH = pageH - margin * 2;
+            const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
+            const drawW = canvas.width * ratio;
+            const drawH = canvas.height * ratio;
+            const x = (pageW - drawW) / 2;
+            const y = (pageH - drawH) / 2;
 
-        doc.setFillColor(180, 31, 37);
-        doc.rect(12, 12, 34, 18, "F");
-        doc.setTextColor(255, 255, 255);
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(12);
-        doc.text("STOP", 29, 22, { align: "center" });
+            doc.addImage(imgData, "PNG", x, y, drawW, drawH);
+            doc.save(`${payload.id}.pdf`);
+            showMessage("success", `PDF ${payload.id}.pdf descargado.`);
+            return;
+          } catch (canvasErr) {
+            // Si html2canvas falla (ej. por CORS o imágenes locales), continúa al respaldo vectorial jsPDF
+          }
+        }
 
-        doc.setTextColor(29, 29, 29);
-        doc.setFontSize(13);
-        doc.text("REPORTE DE OBSERVACIÓN", 105, 23, { align: "center" });
-
-        doc.setTextColor(180, 31, 37);
-        doc.setFontSize(10);
-        doc.text("BSD Ingeniería y Servicios", 194, 23, { align: "right" });
-
-        doc.setTextColor(29, 29, 29);
-        doc.setFontSize(9.5);
-        doc.text(`ID: ${payload.id}   |   Observador: ${payload.observador}   |   Fecha: ${payload.fecha}`, 16, 37);
-
-        doc.setFont("helvetica", "bold");
-        doc.text("• Actos Seguros Observados / Acciones para Fomentar Desempeño Seguro", 16, 47);
-        doc.setFont("helvetica", "normal");
-        const safeLines = doc.splitTextToSize(payload.actosSeguros || "Sin observaciones registradas.", 178);
-        doc.text(safeLines, 16, 54);
-
-        doc.setFont("helvetica", "bold");
-        doc.text("• Actos Inseguros Observados / Acciones Correctivas y Preventivas", 16, 150);
-        doc.setFont("helvetica", "normal");
-        const unsafeLines = doc.splitTextToSize(payload.actosInseguros || "Sin observaciones registradas.", 178);
-        doc.text(unsafeLines, 16, 157);
-
-        // Página 2: Ciclo de Observación STOP
-        doc.addPage();
-        doc.rect(12, 12, 186, 272);
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(13);
-        doc.text("CICLO DE OBSERVACIÓN DE LA SEGURIDAD STOP", 105, 23, { align: "center" });
-        doc.setFontSize(9.5);
-        doc.text(`ID: ${payload.id}  |  Resultado: ${payload.condicionGeneral}`, 16, 32);
-
-        let y = 40;
-        CATEGORIES.forEach((cat) => {
-          if (y > 255) {
-            doc.addPage();
-            y = 22;
+        const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+        const drawStopOctagon = (cx, cy, r) => {
+          const pts = [];
+          for (let i = 0; i < 8; i++) {
+            const angle = (Math.PI / 8) + (i * Math.PI) / 4;
+            pts.push([cx + r * Math.cos(angle), cy + r * Math.sin(angle)]);
           }
           doc.setFillColor(180, 31, 37);
-          doc.rect(16, y - 5, 178, 7, "F");
+          doc.setDrawColor(29, 29, 29);
+          doc.setLineWidth(0.5);
+          doc.lines(
+            pts.map((p, idx) => {
+              const next = pts[(idx + 1) % pts.length];
+              return [next[0] - p[0], next[1] - p[1]];
+            }),
+            pts[0][0],
+            pts[0][1],
+            [1, 1],
+            "FD",
+            true
+          );
           doc.setTextColor(255, 255, 255);
           doc.setFont("helvetica", "bold");
-          doc.setFontSize(9);
-          const isSafeCat = payload.categoriasSeguras.includes(cat.title);
-          doc.text(`${cat.title}   [${isSafeCat ? "X" : " "} Seguro]`, 19, y);
-          y += 6;
+          doc.setFontSize(6.5);
+          doc.text("STOP", cx, cy + 1.5, { align: "center" });
+        };
 
+        // =====================================================================
+        // HOJA IZQUIERDA: CICLO DE OBSERVACIÓN DE LA SEGURIDAD STOP
+        // =====================================================================
+        const leftX = 12;
+        const sheetW = 132;
+        const sheetTop = 10;
+        const sheetH = 190;
+
+        doc.setDrawColor(29, 29, 29);
+        doc.setLineWidth(0.7);
+        doc.rect(leftX, sheetTop, sheetW, sheetH);
+
+        doc.setTextColor(29, 29, 29);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9.5);
+        doc.text("CICLO DE OBSERVACIÓN DE LA", leftX + sheetW / 2, sheetTop + 6.5, { align: "center" });
+        doc.text("SEGURIDAD STOP", leftX + sheetW / 2, sheetTop + 11.2, { align: "center" });
+
+        drawStopOctagon(leftX + sheetW / 2, sheetTop + 19, 6.2);
+
+        doc.setTextColor(180, 31, 37);
+        doc.setFontSize(7.5);
+        doc.text("BSD Ingeniería y Servicios", leftX + sheetW - 3, sheetTop + 18, { align: "right" });
+
+        doc.setTextColor(29, 29, 29);
+        doc.setFontSize(6.5);
+        const unsafeCheck = payload.condicionGeneral === "Con Inseguros" ? "☑" : "☐";
+        const safeAllCheck = payload.condicionGeneral === "Todo Seguro" ? "☑" : "☐";
+        doc.text(`${unsafeCheck} Marque Los Inseguros`, leftX + 3, sheetTop + 26.5);
+        doc.text(`Marque si todo está Seguros ${safeAllCheck}`, leftX + sheetW - 3, sheetTop + 26.5, { align: "right" });
+
+        let y = sheetTop + 29;
+        const boxW = 11;
+        CATEGORIES.forEach((cat) => {
+          const isSafeCat = payload.categoriasSeguras.includes(cat.title);
           const selectedItems = payload[cat.key] ? payload[cat.key].split(", ") : [];
-          doc.setTextColor(29, 29, 29);
+
+          doc.setFillColor(180, 31, 37);
+          doc.rect(leftX, y, sheetW - boxW, 5.2, "F");
+          doc.setDrawColor(29, 29, 29);
+          doc.rect(leftX + sheetW - boxW, y, boxW, 5.2);
+
+          doc.setTextColor(255, 255, 255);
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(6.8);
+          doc.text(cat.title, leftX + 2.2, y + 3.6);
+
+          doc.setTextColor(21, 128, 61);
+          doc.text(isSafeCat ? "✓" : "", leftX + sheetW - boxW / 2, y + 3.6, { align: "center" });
+          y += 5.2;
+
+          const bodyH = cat.items.length * 4.1;
+          doc.setFillColor(217, 217, 217);
+          doc.rect(leftX, y, sheetW, bodyH, "F");
+
           doc.setFont("helvetica", "normal");
-          doc.setFontSize(8.2);
+          doc.setFontSize(6.2);
+          doc.setTextColor(29, 29, 29);
           cat.items.forEach((item) => {
-            if (y > 274) {
-              doc.addPage();
-              y = 22;
-            }
             const marked = selectedItems.includes(item) ? "☑" : "☐";
-            doc.text(`${marked} ${item}`, 20, y);
-            y += 4.8;
+            doc.text(`${marked}  ${item}`, leftX + 2.2, y + 3.0);
+            y += 4.1;
           });
-          y += 3;
         });
 
+        // =====================================================================
+        // HOJA DERECHA: REPORTE DE OBSERVACIÓN (LADO A LADO)
+        // =====================================================================
+        const rightX = 153;
+        doc.setDrawColor(29, 29, 29);
+        doc.setLineWidth(0.7);
+        doc.rect(rightX, sheetTop, sheetW, sheetH);
+
+        drawStopOctagon(rightX + 10, sheetTop + 8.5, 5.2);
+        doc.setTextColor(29, 29, 29);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9.5);
+        doc.text("REPORTE DE OBSERVACIÓN", rightX + sheetW / 2 + 4, sheetTop + 10, { align: "center" });
+        doc.setTextColor(180, 31, 37);
+        doc.setFontSize(7.5);
+        doc.text("BSD", rightX + sheetW - 4, sheetTop + 10, { align: "right" });
+
+        doc.line(rightX, sheetTop + 16, rightX + sheetW, sheetTop + 16);
+
+        // Bloque 1: Actos Seguros Observados
+        doc.setTextColor(29, 29, 29);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.2);
+        doc.text("• Actos Seguros Observados", rightX + 3, sheetTop + 21);
+        doc.text("• Acciones Llevadas a Cabo para Fomentar un Desempeño seguro", rightX + 3, sheetTop + 25.5);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.5);
+        const safeLines = doc.splitTextToSize(payload.actosSeguros || "", sheetW - 6);
+        doc.text(safeLines, rightX + 3, sheetTop + 31.5);
+
+        for (let lineY = sheetTop + 29; lineY < sheetTop + 98; lineY += 5.2) {
+          doc.setDrawColor(60, 60, 60);
+          doc.setLineWidth(0.25);
+          doc.line(rightX, lineY, rightX + sheetW, lineY);
+        }
+
+        // Bloque 2: Actos Inseguros Observados
+        const midY = sheetTop + 98;
+        doc.setDrawColor(29, 29, 29);
+        doc.setLineWidth(0.5);
+        doc.line(rightX, midY, rightX + sheetW, midY);
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.2);
+        doc.text("• Actos Inseguros Observados", rightX + 3, midY + 5);
+        doc.text("• Acciones correctivas inmediata", rightX + 3, midY + 9.2);
+        doc.text("• Acciones para prevenir la repetición", rightX + 3, midY + 13.4);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.5);
+        const unsafeLines = doc.splitTextToSize(payload.actosInseguros || "", sheetW - 6);
+        doc.text(unsafeLines, rightX + 3, midY + 20.5);
+
+        const sigBoxY = sheetTop + sheetH - 22;
+        for (let lineY = midY + 17.5; lineY < sigBoxY; lineY += 5.2) {
+          doc.setDrawColor(60, 60, 60);
+          doc.setLineWidth(0.25);
+          doc.line(rightX, lineY, rightX + sheetW, lineY);
+        }
+
+        // Recuadro Firma del Observador y Fecha
+        doc.setDrawColor(29, 29, 29);
+        doc.setLineWidth(0.6);
+        doc.rect(rightX, sigBoxY, sheetW, 22);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.2);
+        doc.text(`Firma del Observador: ${payload.observador}`, rightX + 3, sigBoxY + 8);
+        doc.text(`ID: ${payload.id}    Fecha: ${payload.fecha}`, rightX + 3, sigBoxY + 16.5);
+
         doc.save(`${payload.id}.pdf`);
+        showMessage("success", `PDF ${payload.id}.pdf descargado.`);
       } catch (err) {
-        showMessage("error", `No se pudo generar el PDF: ${err.message}`);
+        showMessage("error", `No se pudo generar el PDF: ${err && err.message ? err.message : "error desconocido"}`);
       } finally {
         pdfBtn.disabled = false;
         pdfBtn.textContent = originalLabel;
@@ -892,8 +1176,8 @@
       }
 
       const scriptUrl = (typeof SCRIPT_URL === "string" ? SCRIPT_URL.trim() : "");
-      if (!scriptUrl || scriptUrl.startsWith("PEGAR_AQUI") || !/^https:\/\/script\.google\.com\/macros\/s\//i.test(scriptUrl)) {
-        showMessage("error", "No se envió: configurá una URL válida de Google Apps Script (https://script.google.com/macros/s/...) en SCRIPT_URL.");
+      if (!scriptUrl || scriptUrl.startsWith("PEGAR_AQUI") || !scriptUrl.startsWith("https://script.google.com/")) {
+        showMessage("error", "No se envió: configurá tu URL de Web App de Google Apps Script en SCRIPT_URL (dentro del <script>).");
         return;
       }
 
@@ -917,6 +1201,8 @@
 
         showMessage("success", `Tarjeta ${payload.id} enviada a Google Sheets correctamente.`);
         form.reset();
+        setDefaultDate();
+        resetCategoryLocks();
         syncSignaturePreview();
         currentCardId = generateCardId();
         cardIdBadge.textContent = `ID: ${currentCardId}`;
@@ -932,6 +1218,8 @@
     });
 
     renderCategories();
+    setDefaultDate();
+    syncSignaturePreview();
   </script>
 </body>
 </html>
